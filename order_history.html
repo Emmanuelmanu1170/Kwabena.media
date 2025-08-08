@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Your Order History - Kwabenamedia</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/10.5.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.5.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.5.2/firebase-database-compat.js"></script>
+
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f3fdf5;
+      margin: 0;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: auto;
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    h2 {
+      text-align: center;
+      color: #0f9d58;
+      margin-bottom: 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+
+    th, td {
+      border: 1px solid #ddd;
+      padding: 12px;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    th {
+      background-color: #0f9d58;
+      color: white;
+    }
+
+    tr:nth-child(even) {
+      background-color: #f9f9f9;
+    }
+
+    tr:hover {
+      background-color: #f1fff4;
+    }
+
+    .buttons {
+      text-align: center;
+      margin-top: 30px;
+    }
+
+    .buttons button {
+      margin: 10px;
+      padding: 10px 20px;
+      background: #0f9d58;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .buttons button:hover {
+      background: #0c7b43;
+    }
+
+    .empty {
+      text-align: center;
+      font-style: italic;
+      color: #888;
+    }
+
+    a {
+      color: #0f9d58;
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h2>📋 Your Order History</h2>
+    <div id="orderList"></div>
+
+    <div class="buttons">
+      <button onclick="goHome()">🏠 Dashboard</button>
+      <button onclick="placeOrder()">➕ Place New Order</button>
+      <button onclick="logout()">🚪 Logout</button>
+    </div>
+  </div>
+
+  <script>
+    // Firebase config
+    const firebaseConfig = {
+      apiKey: "AIzaSyCGoDeUIKI_aWPV-Ys6Swlw9YQNcVhn5dY",
+      authDomain: "kwabenamedia.firebaseapp.com",
+      databaseURL: "https://kwabenamedia-default-rtdb.firebaseio.com/"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.database();
+
+    auth.onAuthStateChanged(user => {
+      if (!user) {
+        window.location.href = "login.html";
+        return;
+      }
+
+      const orderList = document.getElementById('orderList');
+      const ordersRef = db.ref("orders/" + user.uid);
+
+      ordersRef.once('value', snapshot => {
+        const data = snapshot.val();
+
+        if (!data) {
+          orderList.innerHTML = `<p class="empty">No orders found. Try placing one 😉</p>`;
+          return;
+        }
+
+        let html = `
+          <table>
+            <thead>
+              <tr>
+                <th>Platform</th>
+                <th>Service</th>
+                <th>Quantity</th>
+                <th>Total Price (GHS)</th>
+                <th>Boost Link</th>
+                <th>Status</th>
+                <th>Stats</th>
+                <th>Date Ordered</th>
+              </tr>
+            </thead>
+            <tbody>
+        `;
+
+        Object.values(data).reverse().forEach(order => {
+          html += `
+            <tr>
+              <td>${order.platform}</td>
+              <td>${order.service}</td>
+              <td>${order.quantity}</td>
+              <td>${order.totalPrice}</td>
+              <td><a href="${order.link}" target="_blank">View</a></td>
+              <td>${order.status || 'Pending'}</td>
+              <td>${order.stats || 'Processing...'}</td>
+              <td>${new Date(order.createdAt).toLocaleString()}</td>
+            </tr>
+          `;
+        });
+
+        html += `</tbody></table>`;
+        orderList.innerHTML = html;
+      });
+    });
+
+    function logout() {
+      auth.signOut().then(() => {
+        window.location.href = "login.html";
+      });
+    }
+
+    function goHome() {
+      window.location.href = "index.html";
+    }
+
+    function placeOrder() {
+      window.location.href = "order.html";
+    }
+  </script>
+</body>
+</html>

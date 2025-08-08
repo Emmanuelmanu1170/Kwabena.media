@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Kwabenamedia Admin Dashboard</title>
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/10.5.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.5.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.5.2/firebase-firestore-compat.js"></script>
+
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f4fff7;
+      margin: 0;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    h2 {
+      text-align: center;
+      color: #0f9d58;
+    }
+
+    .order {
+      border-bottom: 1px solid #ddd;
+      padding: 10px 0;
+    }
+
+    .order:last-child {
+      border-bottom: none;
+    }
+
+    .order a {
+      color: #0f9d58;
+      text-decoration: underline;
+    }
+
+    .order button {
+      margin-top: 8px;
+      padding: 5px 10px;
+      background: crimson;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .order button:hover {
+      background: darkred;
+    }
+
+    select {
+      padding: 5px;
+      border-radius: 4px;
+    }
+
+    .logout-btn {
+      margin-top: 20px;
+      padding: 10px 20px;
+      background: #0f9d58;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      display: block;
+      margin-left: auto;
+    }
+
+    .logout-btn:hover {
+      background: #0c7b43;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h2>Admin Dashboard - Kwabenamedia</h2>
+    <div id="ordersList">Loading orders...</div>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+  </div>
+
+  <script>
+    // Firebase config
+    const firebaseConfig = {
+      apiKey: "AIzaSyCGoDeUIKI_aWPV-Ys6Swlw9YQNcVhn5dY",
+      authDomain: "kwabenamedia.firebaseapp.com",
+      projectId: "kwabenamedia"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    // Auth check for admin
+    auth.onAuthStateChanged(user => {
+      if (!user || user.email !== "admin@gmail.com") {
+        alert("Access denied. You are not admin.");
+        window.location.href = "login.html";
+      } else {
+        loadOrders();
+      }
+    });
+
+    function loadOrders() {
+      const ordersList = document.getElementById("ordersList");
+      db.collection("orders").orderBy("timestamp", "desc").onSnapshot(snapshot => {
+        if (snapshot.empty) {
+          ordersList.innerHTML = "<p>No orders available.</p>";
+          return;
+        }
+
+        let html = "";
+        snapshot.forEach(doc => {
+          const data = doc.data();
+          html += `
+            <div class="order">
+              <p><strong>Name:</strong> ${data.name}</p>
+              <p><strong>Email:</strong> ${data.email}</p>
+              <p><strong>Platform:</strong> ${data.platform}</p>
+              <p><strong>Service:</strong> ${data.service}</p>
+              <p><strong>Quantity:</strong> ${data.quantity}</p>
+              <p><strong>Price:</strong> GHS ${data.price}</p>
+              <p><strong>Link:</strong> <a href="${data.link}" target="_blank">${data.link}</a></p>
+              <p>
+                <strong>Status:</strong>
+                <select onchange="updateOrderStatus('${doc.id}', this.value)">
+                  <option value="Pending" ${data.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                  <option value="Completed" ${data.status === 'Completed' ? 'selected' : ''}>Completed</option>
+                </select>
+              </p>
+              <button onclick="deleteOrder('${doc.id}')">Delete</button>
+            </div>
+          `;
+        });
+        ordersList.innerHTML = html;
+      });
+    }
+
+    function updateOrderStatus(orderId, newStatus) {
+      db.collection("orders").doc(orderId).update({ status: newStatus })
+        .then(() => alert("Status updated!"))
+        .catch(err => alert("Error updating status: " + err));
+    }
+
+    function deleteOrder(orderId) {
+      if (confirm("Are you sure you want to delete this order?")) {
+        db.collection("orders").doc(orderId).delete()
+          .then(() => alert("Order deleted"))
+          .catch(err => alert("Error deleting order: " + err));
+      }
+    }
+
+    function logout() {
+      auth.signOut().then(() => {
+        window.location.href = "login.html";
+      });
+    }
+  </script>
+</body>
+</html>
